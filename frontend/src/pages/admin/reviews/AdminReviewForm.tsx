@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../../store";
 
 import { ImageOptimizer } from "../../../lib/imageOptimization";
+import { MarkdownEditor } from "@/components/admin/ui/MarkdownEditor";
 
 export function AdminReviewForm() {
   const { id } = useParams();
@@ -142,14 +143,13 @@ export function AdminReviewForm() {
             <label htmlFor="description" className="block text-sm font-medium text-brand-contrast/80">
               Testo della Recensione *
             </label>
-            <textarea
+            <MarkdownEditor
               id="description"
-              name="description"
+              variant="inline"
               value={formData.description}
-              onChange={handleChange}
+              onChange={(description) => setFormData((prev) => ({ ...prev, description }))}
               required
               rows={5}
-              className="w-full p-3 border border-brand-primary/20 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary/50 resize-y"
               placeholder="Scrivi le parole del cliente..."
             />
           </div>

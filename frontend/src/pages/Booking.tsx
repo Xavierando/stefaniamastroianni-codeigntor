@@ -137,7 +137,8 @@ export function BookingPage() {
               return;
             }
             const eDate = new Date(eventData.date.replace(" ", "T"));
-            const duration = parseInt(eventData.duration || "60");
+            // Durata facoltativa: senza durata il riepilogo mostra solo l'inizio.
+            const duration = parseInt(eventData.duration || "0") || 0;
             const eEnd = new Date(eDate.getTime() + duration * 60000);
 
             setSelectedEvent({
@@ -153,10 +154,13 @@ export function BookingPage() {
                 hour: "2-digit",
                 minute: "2-digit",
               }),
-              end: eEnd.toLocaleTimeString("it-IT", {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
+              end:
+                duration > 0
+                  ? eEnd.toLocaleTimeString("it-IT", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "",
             });
             setStep(3);
           }
@@ -489,8 +493,8 @@ export function BookingPage() {
                       : "Data da definire"}
                   </p>
                   <p className="flex items-center gap-2 text-brand-contrast/70">
-                    <Clock size={16} /> {selectedSlot?.start} -{" "}
-                    {selectedSlot?.end}
+                    <Clock size={16} /> {selectedSlot?.start}
+                    {selectedSlot?.end && ` - ${selectedSlot.end}`}
                   </p>
                 </div>
 

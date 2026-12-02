@@ -254,7 +254,7 @@ class BookingController extends ResourceController
             }
 
             // Past event check
-            if (new \DateTime($event['date']) < new \DateTime()) {
+            if (EventModel::isPast($event)) {
                 return $this->fail('Questo evento è già passato. Non è possibile effettuare prenotazioni.');
             }
 
