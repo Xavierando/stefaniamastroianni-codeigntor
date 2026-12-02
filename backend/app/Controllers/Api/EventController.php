@@ -31,12 +31,13 @@ class EventController extends ResourceController
         // Il sito pubblico chiede ?upcoming=1 per non mostrare eventi scaduti.
         // La soglia parte da 3 giorni fa cosi un evento non sparisce mentre e
         // ancora in corso; gli eventi senza data ("Da definire") restano, e
-        // cosi le serie ricorrenti non ancora concluse.
+        // cosi le serie ricorrenti e gli eventi di piu giorni non ancora conclusi.
         // L'admin non passa il parametro e continua a vedere tutto.
         if ($upcoming !== null && $upcoming !== '' && $upcoming !== '0') {
             $this->model->groupStart()
                 ->where('date >=', date('Y-m-d H:i:s', strtotime('-3 days')))
                 ->orWhere('date', null)
+                ->orWhere('end_date >=', date('Y-m-d'))
                 ->orGroupStart()
                     ->where('recurrence_interval_days >', 0)
                     ->groupStart()
@@ -111,7 +112,7 @@ class EventController extends ResourceController
         $event['is_full'] = ($max > 0 && ($confirmedCount + $pendingCount) >= $max);
         $event['remaining_capacity'] = $max > 0 ? max(0, $max - $confirmedCount - $pendingCount) : null;
         $event['bookings_count'] = $confirmedCount; // Keep this for backward compatibility if needed, though mostly using the fields above
-        $event['is_past'] = (new \DateTime($event['date'])) < (new \DateTime());
+        $event['is_past'] = EventModel::isPast($event);
 
         return $event;
     }
@@ -127,9 +128,9 @@ class EventController extends ResourceController
             return $this->failValidationErrors(['title' => 'Title is required']);
         }
 
-        $recurrenceError = $this->normalizeRecurrence($data);
-        if ($recurrenceError !== null) {
-            return $this->failValidationErrors(['recurrence_end_date' => $recurrenceError]);
+        $scheduleErrors = $this->normalizeSchedule($data);
+        if ($scheduleErrors !== []) {
+            return $this->failValidationErrors($scheduleErrors);
         }
 
         $data['slug'] = $this->uniqueSlug($this->model, $data['title']);
@@ -164,9 +165,9 @@ class EventController extends ResourceController
             $data = json_decode($this->request->getBody(), true) ?? [];
         }
 
-        $recurrenceError = $this->normalizeRecurrence($data);
-        if ($recurrenceError !== null) {
-            return $this->failValidationErrors(['recurrence_end_date' => $recurrenceError]);
+        $scheduleErrors = $this->normalizeSchedule($data);
+        if ($scheduleErrors !== []) {
+            return $this->failValidationErrors($scheduleErrors);
         }
 
         if (isset($data['title'])) {
@@ -226,6 +227,33 @@ class EventController extends ResourceController
     }
 
     /**
+     * Durata, ricorrenza ed eventi di piu giorni. Restituisce gli errori per
+     * campo (vuoto se tutto va bene).
+     */
+    private function normalizeSchedule(array &$data): array
+    {
+        $errors = [];
+
+        // Durata facoltativa: vuota o 0 diventa NULL e il sito non la mostra.
+        if (array_key_exists('duration', $data)) {
+            $duration = (int) $data['duration'];
+            $data['duration'] = $duration > 0 ? $duration : null;
+        }
+
+        $recurrenceError = $this->normalizeRecurrence($data);
+        if ($recurrenceError !== null) {
+            $errors['recurrence_end_date'] = $recurrenceError;
+        }
+
+        $endDateError = $this->normalizeEndDate($data);
+        if ($endDateError !== null) {
+            $errors['end_date'] = $endDateError;
+        }
+
+        return $errors;
+    }
+
+    /**
      * I campi vuoti del form diventano NULL (evento singolo). Una serie
      * ricorrente richiede la data di fine, non precedente alla prima data.
      */
@@ -251,6 +279,33 @@ class EventController extends ResourceController
             return 'La data di fine ricorrenza non puo precedere la prima data.';
         }
         $data['recurrence_end_date'] = $end;
+
+        return null;
+    }
+
+    /**
+     * Evento di piu giorni: `end_date` e l'ultimo giorno, successivo a quello
+     * di inizio. Vuota (o con una ricorrenza attiva) diventa NULL.
+     */
+    private function normalizeEndDate(array &$data): ?string
+    {
+        if (!array_key_exists('end_date', $data)) {
+            return null;
+        }
+
+        $end = trim((string) $data['end_date']);
+        if ($end === '' || !empty($data['recurrence_interval_days'])) {
+            $data['end_date'] = null;
+            return null;
+        }
+
+        if (empty($data['date'])) {
+            return 'Indica la data di inizio dell\'evento.';
+        }
+        if ($end <= substr($data['date'], 0, 10)) {
+            return 'La data di fine deve essere successiva al giorno di inizio.';
+        }
+        $data['end_date'] = $end;
 
         return null;
     }

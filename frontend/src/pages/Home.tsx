@@ -6,6 +6,7 @@ import { ServiceOverview } from "@/components/sections/ServiceOverview";
 import { MarqueeGallery } from "@/components/sections/MarqueeGallery";
 import { TestimonialsCarousel } from "@/components/sections/TestimonialsCarousel";
 import { apiFetch } from "@/lib/api";
+import { formatEventDate } from "@/lib/eventDates";
 import { useImagePreloader } from "@/hooks/useImagePreloader";
 import { Link } from "react-router-dom";
 import { SEO } from "@/components/common/SEO";
@@ -34,13 +35,7 @@ export function Home() {
           shortDescription: e.shortDescription,
           description: e.description,
           category: e.category,
-          date: e.date
-            ? new Date(e.date).toLocaleDateString("it-IT", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })
-            : "Da definire",
+          date: formatEventDate(e.date, e.is_multiday ? e.end_date : null),
           location: e.location || "Studio Olistico Mastroianni",
           isFull: e.is_full,
           isPast: e.is_past,

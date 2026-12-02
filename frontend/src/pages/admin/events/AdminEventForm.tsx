@@ -8,6 +8,7 @@ import type { RootState } from "../../../store";
 import { Category, CategoryLabels } from "../../../types";
 
 import { ImageOptimizer } from "../../../lib/imageOptimization";
+import { MarkdownEditor } from "@/components/admin/ui/MarkdownEditor";
 
 export function AdminEventForm() {
   const { id } = useParams();
@@ -25,11 +26,14 @@ export function AdminEventForm() {
     location: "",
     imagePosition: "centrato",
     max_capacity: "",
-    duration: "60",
+    duration: "",
     is_booking_enabled: "1",
     recurrence_interval_days: "",
     recurrence_end_date: "",
+    end_date: "",
   });
+  // Evento di un giorno, di piu giorni (con data di fine) o ricorrente.
+  const [schedule, setSchedule] = useState<"single" | "multiday" | "recurring">("single");
   
   const [image, setImage] = useState<File | null>(null);
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null);
@@ -59,11 +63,20 @@ export function AdminEventForm() {
             location: event.location || "",
             imagePosition: event.imagePosition || "centrato",
             max_capacity: event.max_capacity?.toString() || "",
-            duration: event.duration?.toString() || "60",
+            // Durata vuota o 0 = non mostrata sul sito.
+            duration: Number(event.duration) > 0 ? String(event.duration) : "",
             is_booking_enabled: event.is_booking_enabled?.toString() ?? "1",
             recurrence_interval_days: event.recurrence_interval_days?.toString() ?? "",
             recurrence_end_date: event.recurrence_end_date ?? "",
+            end_date: event.end_date ?? "",
           });
+          setSchedule(
+            Number(event.recurrence_interval_days) > 0
+              ? "recurring"
+              : event.end_date
+                ? "multiday"
+                : "single",
+          );
           
           if (event.imageUrl) {
             setCurrentImageUrl(event.imageUrl);
@@ -106,8 +119,16 @@ export function AdminEventForm() {
     setError("");
 
     try {
+      // Si invia solo cio che vale per il tipo scelto: gli altri campi vuoti
+      // dicono al backend di azzerarli.
+      const payload = {
+        ...formData,
+        recurrence_interval_days: schedule === "recurring" ? formData.recurrence_interval_days : "",
+        recurrence_end_date: schedule === "recurring" ? formData.recurrence_end_date : "",
+        end_date: schedule === "multiday" ? formData.end_date : "",
+      };
       const submitData = new FormData();
-      Object.entries(formData).forEach(([key, value]) => {
+      Object.entries(payload).forEach(([key, value]) => {
         submitData.append(key, value);
       });
       
@@ -140,7 +161,13 @@ export function AdminEventForm() {
     }
   };
 
-  const isRecurring = formData.recurrence_interval_days !== "";
+  const isRecurring = schedule === "recurring";
+  const isMultiDay = schedule === "multiday";
+  const startDay = formData.date ? formData.date.substring(0, 10) : undefined;
+  // La fine di un evento di piu giorni parte dal giorno dopo l'inizio.
+  const dayAfterStart = startDay
+    ? new Date(new Date(`${startDay}T12:00:00`).getTime() + 86400000).toISOString().substring(0, 10)
+    : undefined;
 
   if (isLoading) {
     return <div className="p-8 text-center text-brand-contrast">Caricamento in corso...</div>;
@@ -228,14 +255,12 @@ export function AdminEventForm() {
             <label htmlFor="description" className="block text-sm font-medium text-brand-contrast/80">
               Descrizione Completa (per la pagina dettaglio) *
             </label>
-            <textarea
+            <MarkdownEditor
               id="description"
-              name="description"
               value={formData.description}
-              onChange={handleChange}
+              onChange={(description) => setFormData((prev) => ({ ...prev, description }))}
               required
-              rows={5}
-              className="w-full p-3 border border-brand-primary/20 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary/50 resize-y"
+              rows={8}
               placeholder="Descrivi l'evento nel dettaglio..."
             />
           </div>
@@ -243,7 +268,7 @@ export function AdminEventForm() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
               <label htmlFor="date" className="block text-sm font-medium text-brand-contrast/80">
-                {isRecurring ? "Prima Data e Ora *" : "Data e Ora Evento *"}
+                {isRecurring ? "Prima Data e Ora *" : isMultiDay ? "Inizio (Data e Ora) *" : "Data e Ora Evento *"}
               </label>
               <input
                 type="datetime-local"
@@ -305,7 +330,7 @@ export function AdminEventForm() {
 
             <div className="space-y-2">
               <label htmlFor="duration" className="block text-sm font-medium text-brand-contrast/80">
-                Durata (minuti) *
+                Durata in minuti (opzionale)
               </label>
               <input
                 type="number"
@@ -313,10 +338,9 @@ export function AdminEventForm() {
                 name="duration"
                 value={formData.duration}
                 onChange={handleChange}
-                required
-                min="1"
+                min="0"
                 className="w-full p-3 border border-brand-primary/20 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary/50"
-                placeholder="es. 60"
+                placeholder="vuoto o 0 = non mostrata"
               />
             </div>
           </div>
@@ -401,24 +425,65 @@ export function AdminEventForm() {
           </div>
 
           <div className="bg-brand-primary/5 p-4 rounded-md border border-brand-primary/10 space-y-4">
-            <div className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                id="is_recurring"
-                checked={isRecurring}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    recurrence_interval_days: e.target.checked ? "7" : "",
-                    recurrence_end_date: e.target.checked ? prev.recurrence_end_date : "",
-                  }))
-                }
-                className="w-5 h-5 text-brand-primary border-brand-primary/20 rounded focus:ring-brand-primary"
-              />
-              <label htmlFor="is_recurring" className="font-medium text-brand-primary">
-                Evento ricorrente
-              </label>
-            </div>
+            <fieldset>
+              <legend className="font-medium text-brand-primary mb-3">Tipo di evento</legend>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  ["single", "Un solo giorno"],
+                  ["multiday", "Più giorni"],
+                  ["recurring", "Ricorrente"],
+                ] as const).map(([value, label]) => (
+                  <label
+                    key={value}
+                    className={`cursor-pointer px-4 py-2 rounded-full border text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-primary/50 ${
+                      schedule === value
+                        ? "bg-brand-primary text-white border-brand-primary"
+                        : "bg-white text-brand-contrast/80 border-brand-primary/20 hover:border-brand-primary/50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="schedule"
+                      value={value}
+                      checked={schedule === value}
+                      onChange={() => {
+                        setSchedule(value);
+                        if (value === "recurring" && formData.recurrence_interval_days === "") {
+                          setFormData((prev) => ({ ...prev, recurrence_interval_days: "7" }));
+                        }
+                      }}
+                      className="sr-only"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {isMultiDay && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label htmlFor="end_date" className="block text-sm font-medium text-brand-contrast/80">
+                      Ultimo giorno *
+                    </label>
+                    <input
+                      type="date"
+                      id="end_date"
+                      name="end_date"
+                      value={formData.end_date}
+                      onChange={handleChange}
+                      required
+                      min={dayAfterStart}
+                      className="w-full p-3 border border-brand-primary/20 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary/50 bg-white"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-brand-contrast/50">
+                  Sul sito compare "Dal … al …". L'evento resta tra quelli in programma fino alla fine dell'ultimo giorno.
+                </p>
+              </div>
+            )}
 
             {isRecurring && (
               <>

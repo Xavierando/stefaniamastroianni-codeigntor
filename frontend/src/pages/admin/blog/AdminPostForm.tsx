@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { ImageOptimizer } from "@/lib/imageOptimization";
+import { MarkdownEditor } from "@/components/admin/ui/MarkdownEditor";
 
 export function AdminPostForm() {
   const { id } = useParams();
@@ -151,18 +152,19 @@ export function AdminPostForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-brand-contrast/70 mb-2 flex justify-between">
+          <label htmlFor="content" className="block text-sm font-medium text-brand-contrast/70 mb-2 flex justify-between">
             <span>Contenuto (Markdown supportato)</span>
             <a href="https://www.markdownguide.org/cheat-sheet/" target="_blank" rel="noopener noreferrer" className="text-brand-secondary hover:underline text-xs">
               Guida al Markdown
             </a>
           </label>
-          <textarea
+          <MarkdownEditor
+            id="content"
             required
             value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-brand-primary/20 focus:border-brand-primary font-mono text-sm leading-relaxed min-h-[400px]"
-            placeholder="# Titolo (H1)&#10;## Sottotitolo (H2)&#10;&#10;Questo è un paragrafo con testo in **grassetto** e in *corsivo*.&#10;&#10;- Elemento elenco 1&#10;- Elemento elenco 2"
+            onChange={setContent}
+            rows={18}
+            placeholder="Scrivi qui l'articolo..."
           />
         </div>
 

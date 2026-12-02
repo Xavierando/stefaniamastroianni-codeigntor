@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Hero } from "@/components/ui/Hero";
 import { EventCard } from "@/components/ui/EventCard";
 import { apiFetch } from "@/lib/api";
+import { formatEventDate } from "@/lib/eventDates";
 import { useImagePreloader } from "@/hooks/useImagePreloader";
 import { PageIntroduction } from "@/components/sections/PageIntroduction";
 import { LogoSpinner } from "@/components/common/LogoSpinner";
@@ -23,13 +24,7 @@ export function EventiPage() {
           shortDescription: e.shortDescription,
           description: e.description,
           category: e.category,
-          date: e.date
-            ? new Date(e.date).toLocaleDateString("it-IT", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })
-            : "Da definire",
+          date: formatEventDate(e.date, e.is_multiday ? e.end_date : null),
           location: e.location || "Studio Olistico Mastroianni",
           isFull: e.is_full,
           isPast: e.is_past,

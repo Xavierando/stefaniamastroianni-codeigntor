@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
-import { Calendar, MapPin, Tag } from "lucide-react";
+import { Calendar, Clock, MapPin, Tag } from "lucide-react";
 import { ContentDetailLayout } from "@/components/layout/ContentDetailLayout";
 import { SEO } from "@/components/common/SEO";
 import { useContactCta } from "@/hooks/useContactCta";
 import { LogoSpinner } from "@/components/common/LogoSpinner";
 import { PosterDownloadLink } from "@/components/ui/PosterDownloadLink";
+import { formatDuration, formatEventDate } from "@/lib/eventDates";
 
 // "Ogni settimana fino al 18 dicembre 2026" per le serie ricorrenti.
 function describeRecurrence(intervalDays: number, endDate: string | null): string {
@@ -56,7 +57,10 @@ export function EventDetail() {
             description: data.description,
             category: data.category,
             price: data.price ?? null,
-            date: data.date ? new Date(data.date).toLocaleDateString("it-IT", { day: 'numeric', month: 'long', year: 'numeric' }) : "Da definire",
+            date: formatEventDate(data.date, truthy(data.is_multiday) ? data.end_date : null),
+            isMultiDay: truthy(data.is_multiday),
+            // Vuota o 0: la riga della durata non compare.
+            duration: formatDuration(data.duration),
             location: data.location || "Studio Olistico Mastroianni",
             imageSrc: data.imageUrl || undefined,
             posterUrl: data.posterUrl || undefined,
@@ -120,7 +124,7 @@ export function EventDetail() {
         </div>
         <div>
           <p className="text-sm font-bold text-brand-contrast/50 uppercase tracking-wider mb-1">
-            {event.recurrence && !event.isPast ? "Prossimo incontro" : "Data e Ora"}
+            {event.recurrence && !event.isPast ? "Prossimo incontro" : event.isMultiDay ? "Date" : "Data"}
           </p>
           <p className="text-brand-primary font-medium text-lg">{event.date}</p>
           {event.recurrence && (
@@ -128,6 +132,18 @@ export function EventDetail() {
           )}
         </div>
       </div>
+
+      {event.duration && (
+        <div className="flex items-start mb-6">
+          <div className="bg-brand-primary/5 p-3 rounded-full mr-4 text-brand-secondary">
+            <Clock size={24} />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-brand-contrast/50 uppercase tracking-wider mb-1">Durata</p>
+            <p className="text-brand-primary font-medium">{event.duration}</p>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-start mb-8">
         <div className="bg-brand-primary/5 p-3 rounded-full mr-4 text-brand-secondary">

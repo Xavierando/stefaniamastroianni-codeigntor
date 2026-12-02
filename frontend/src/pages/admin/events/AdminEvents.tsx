@@ -16,6 +16,8 @@ interface Event {
   location?: string;
   price?: number;
   is_recurring?: boolean;
+  is_multiday?: boolean;
+  end_date?: string | null;
 }
 
 export function AdminEventsPage() {
@@ -60,7 +62,8 @@ export function AdminEventsPage() {
   const filteredEvents = events.filter(event => {
     if (!event.date) return true;
     if (showPast) return true;
-    const eventDate = new Date(event.date);
+    // Per gli eventi di piu giorni conta l'ultimo giorno.
+    const eventDate = new Date(event.is_multiday && event.end_date ? event.end_date : event.date);
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     const oneWeekAgo = new Date(now);
@@ -133,7 +136,7 @@ export function AdminEventsPage() {
               {event.date && (
                 <div className="flex items-center gap-1.5 text-sm text-brand-contrast/60">
                   <Calendar size={16} className="text-brand-primary/60" />
-                  <span>{new Date(event.date).toLocaleDateString('it-IT')}{event.is_recurring && " · ricorrente"}</span>
+                  <span>{new Date(event.date).toLocaleDateString('it-IT')}{event.is_multiday && event.end_date && ` → ${new Date(event.end_date).toLocaleDateString('it-IT')}`}{event.is_recurring && " · ricorrente"}</span>
                 </div>
               )}
 
@@ -190,7 +193,7 @@ export function AdminEventsPage() {
                       <p className="font-medium text-brand-contrast">{event.title}</p>
                       {event.date && (
                         <p className="flex items-center gap-1 text-sm text-brand-contrast/60 font-medium mt-1">
-                          <Calendar size={14} /> {new Date(event.date).toLocaleDateString('it-IT')}{event.is_recurring && " · ricorrente"}
+                          <Calendar size={14} /> {new Date(event.date).toLocaleDateString('it-IT')}{event.is_multiday && event.end_date && ` → ${new Date(event.end_date).toLocaleDateString('it-IT')}`}{event.is_recurring && " · ricorrente"}
                         </p>
                       )}
                     </td>

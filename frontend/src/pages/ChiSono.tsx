@@ -132,7 +132,7 @@ export function ChiSono() {
                 </em>
                 , così come ogni pratica di gruppo,{" "}
                 <em className="text-brand-contrast">
-                  Perché nascono come risposta al momento presente
+                  perché nascono come risposta al momento presente
                 </em>
                 , al contesto e al{" "}
                 <em className="text-brand-contrast">dialogo vivo</em> di tutte

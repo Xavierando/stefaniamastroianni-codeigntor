@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Quote } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 
 export interface ReviewProps {
   id: string;
@@ -34,9 +35,30 @@ export function ReviewCard({ review }: { review: ReviewProps }) {
         <Quote size={40} className="absolute top-6 left-6 text-brand-primary/10 z-0" />
         
         <div className="relative z-10 mb-8 mt-4">
-          <p className="text-brand-contrast/80 italic leading-relaxed text-lg">
-            "{review.description}"
-          </p>
+          {/* Markdown ridotto: grassetto, corsivo e link, come nell'editor admin. */}
+          <div className="text-brand-contrast/80 italic leading-relaxed text-lg space-y-3">
+            <ReactMarkdown
+              allowedElements={["p", "strong", "em", "a", "br"]}
+              unwrapDisallowed
+              components={{
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-brand-contrast">{children}</strong>
+                ),
+                a: ({ children, href }) => (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand-secondary underline hover:text-brand-primary transition-colors"
+                  >
+                    {children}
+                  </a>
+                ),
+              }}
+            >
+              {`"${(review.description || "").trim()}"`}
+            </ReactMarkdown>
+          </div>
         </div>
 
         <div className="relative z-10 mt-auto pt-4 border-t border-brand-primary/10">

@@ -8,6 +8,7 @@ import type { RootState } from "../../../store";
 import { Category, CategoryLabels } from "../../../types";
 
 import { ImageOptimizer } from "../../../lib/imageOptimization";
+import { MarkdownEditor } from "@/components/admin/ui/MarkdownEditor";
 
 export function AdminServiceForm() {
   const { id } = useParams();
@@ -186,15 +187,13 @@ export function AdminServiceForm() {
                 Guida al Markdown
               </a>
             </label>
-            <textarea
+            <MarkdownEditor
               id="description"
-              name="description"
               value={formData.description}
-              onChange={handleChange}
+              onChange={(description) => setFormData((prev) => ({ ...prev, description }))}
               required
-              rows={5}
-              className="w-full p-3 border border-brand-primary/20 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary/50 resize-y"
-              placeholder={"Descrivi di cosa si tratta...\n\n**grassetto**, *corsivo*, - elenchi puntati"}
+              rows={8}
+              placeholder="Descrivi di cosa si tratta..."
             />
           </div>
 
