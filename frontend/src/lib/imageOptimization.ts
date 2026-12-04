@@ -4,12 +4,15 @@ export class ImageOptimizer {
    * @param file The original image file
    * @param maxWidth The maximum width of the optimized image
    * @param quality The quality of the WebP image (0 to 1)
+   * @param options.fitLongSide Limit the longer side (not just the width) to maxWidth,
+   *   so portrait photos are scaled down too
    * @returns A Promise resolving to the optimized File object
    */
   static async optimizeImage(
     file: File,
     maxWidth: number = 1920,
-    quality: number = 0.8
+    quality: number = 0.8,
+    options: { fitLongSide?: boolean } = {}
   ): Promise<File> {
     return new Promise((resolve) => {
       // Return original if it's not an image
@@ -28,7 +31,13 @@ export class ImageOptimizer {
         let height = img.height;
 
         // Calculate new dimensions while maintaining aspect ratio
-        if (width > maxWidth) {
+        if (options.fitLongSide) {
+          const longSide = Math.max(width, height);
+          if (longSide > maxWidth) {
+            width = Math.round((width * maxWidth) / longSide);
+            height = Math.round((height * maxWidth) / longSide);
+          }
+        } else if (width > maxWidth) {
           height = Math.round((height * maxWidth) / width);
           width = maxWidth;
         }

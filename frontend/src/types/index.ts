@@ -17,3 +17,11 @@ export const CategoryLabels: Record<Category, string> = {
   [Category.EVENTI]: "Laboratori / Eventi",
   [Category.ALTRI]: "Altri",
 };
+
+/** Foto della galleria di un evento, come la restituisce l'API. */
+export interface EventImage {
+  id: number;
+  url: string;
+  thumbUrl: string;
+  alt: string | null;
+}
