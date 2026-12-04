@@ -55,19 +55,27 @@ export class ImageOptimizer {
         // Draw image onto canvas
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Convert to WebP
+        // Convert to WebP. Safari cannot encode WebP from a canvas and silently
+        // returns PNG (far heavier): in that case encode JPEG instead.
+        const baseName = file.name.replace(/\.[^/.]+$/, "");
+        const toFile = (blob: Blob, ext: string, type: string) =>
+          new File([blob], `${baseName}.${ext}`, { type, lastModified: Date.now() });
+
         canvas.toBlob(
           (blob) => {
-            if (blob) {
-              const fileName = file.name.replace(/\.[^/.]+$/, "") + ".webp";
-              const optimizedFile = new File([blob], fileName, {
-                type: "image/webp",
-                lastModified: Date.now(),
-              });
-              resolve(optimizedFile);
-            } else {
+            if (!blob) {
               resolve(file); // Fallback
+              return;
             }
+            if (blob.type === "image/webp") {
+              resolve(toFile(blob, "webp", "image/webp"));
+              return;
+            }
+            canvas.toBlob(
+              (jpeg) => resolve(jpeg ? toFile(jpeg, "jpg", "image/jpeg") : file),
+              "image/jpeg",
+              quality
+            );
           },
           "image/webp",
           quality

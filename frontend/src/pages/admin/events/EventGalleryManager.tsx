@@ -21,6 +21,7 @@ export function EventGalleryManager({ eventId, initialImages }: EventGalleryMana
   const [altDrafts, setAltDrafts] = useState<Record<number, string>>(() =>
     Object.fromEntries(initialImages.map((img) => [img.id, img.alt ?? ""])),
   );
+  const [isReordering, setIsReordering] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -58,22 +59,34 @@ export function EventGalleryManager({ eventId, initialImages }: EventGalleryMana
     if (fileInput.current) fileInput.current.value = "";
   };
 
+  // Un riordino alla volta: le frecce restano disabilitate finche il server
+  // non ha confermato, cosi due richieste non possono arrivare invertite.
   const move = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
-    if (target < 0 || target >= images.length) return;
-    const previous = images;
+    if (isReordering || target < 0 || target >= images.length) return;
     const next = [...images];
     [next[index], next[target]] = [next[target], next[index]];
     setImages(next);
     setErrors([]);
+    setIsReordering(true);
     try {
-      await apiFetch(`events/${eventId}/images/order`, {
+      const saved: EventImage[] = await apiFetch(`events/${eventId}/images/order`, {
         method: "PUT",
         body: JSON.stringify({ ids: next.map((img) => img.id) }),
       });
+      setImages(saved);
     } catch (err) {
-      setImages(previous);
       setErrors([err instanceof Error ? err.message : "Impossibile salvare il nuovo ordine."]);
+      // Si rilegge l'ordine vero dal server invece di ripristinare una copia
+      // locale che potrebbe essere superata.
+      try {
+        const event = await apiFetch(`events/${eventId}`);
+        if (Array.isArray(event.images)) setImages(event.images);
+      } catch {
+        // resta l'errore gia mostrato
+      }
+    } finally {
+      setIsReordering(false);
     }
   };
 
@@ -160,7 +173,7 @@ export function EventGalleryManager({ eventId, initialImages }: EventGalleryMana
                   <button
                     type="button"
                     onClick={() => move(index, -1)}
-                    disabled={isUploading || index === 0}
+                    disabled={isUploading || isReordering || index === 0}
                     aria-label="Sposta prima"
                     className="p-2 rounded-full text-brand-contrast/60 hover:bg-brand-primary/5 hover:text-brand-primary disabled:opacity-30 disabled:hover:bg-transparent"
                   >
@@ -169,7 +182,7 @@ export function EventGalleryManager({ eventId, initialImages }: EventGalleryMana
                   <button
                     type="button"
                     onClick={() => move(index, 1)}
-                    disabled={isUploading || index === images.length - 1}
+                    disabled={isUploading || isReordering || index === images.length - 1}
                     aria-label="Sposta dopo"
                     className="p-2 rounded-full text-brand-contrast/60 hover:bg-brand-primary/5 hover:text-brand-primary disabled:opacity-30 disabled:hover:bg-transparent"
                   >
@@ -179,7 +192,7 @@ export function EventGalleryManager({ eventId, initialImages }: EventGalleryMana
                 <button
                   type="button"
                   onClick={() => remove(image)}
-                  disabled={isUploading}
+                  disabled={isUploading || isReordering}
                   aria-label="Elimina foto"
                   className="p-2 rounded-full text-red-500 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent"
                 >

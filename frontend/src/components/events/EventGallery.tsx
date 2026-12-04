@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { EventImage } from "@/types";
 import { galleryAlt, galleryLayout } from "@/lib/eventGallery";
 import { EventGalleryLightbox } from "./EventGalleryLightbox";
@@ -51,10 +51,40 @@ export function EventGallery({ images, title }: EventGalleryProps) {
   // Casella da cui si e aperta la vista: il focus ci torna alla chiusura.
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
-  const close = useCallback(() => {
+  // La vista aperta occupa una voce nella cronologia: il tasto Indietro del
+  // telefono la chiude invece di lasciare la pagina.
+  const backPending = useRef(false);
+
+  const finishClose = useCallback(() => {
+    backPending.current = false;
     setOpenIndex(null);
     openerRef.current?.focus();
   }, []);
+
+  const open = (index: number) => {
+    openerRef.current = tileRefs.current[index];
+    window.history.pushState({ eventGallery: true }, "");
+    setOpenIndex(index);
+  };
+
+  // Chiusura con X, Esc o clic sullo sfondo: si toglie la voce aggiunta
+  // all'apertura, e la chiusura vera avviene al popstate.
+  const close = useCallback(() => {
+    if (backPending.current) return;
+    if (window.history.state?.eventGallery) {
+      backPending.current = true;
+      window.history.back();
+    } else {
+      finishClose();
+    }
+  }, [finishClose]);
+
+  const isOpen = openIndex !== null;
+  useEffect(() => {
+    if (!isOpen) return;
+    window.addEventListener("popstate", finishClose);
+    return () => window.removeEventListener("popstate", finishClose);
+  }, [isOpen, finishClose]);
 
   if (images.length === 0) return null;
 
@@ -69,6 +99,9 @@ export function EventGallery({ images, title }: EventGalleryProps) {
       <div className={containerClass[variant]}>
         {images.slice(0, visible).map((image, index) => {
           const isOverflowTile = hidden > 0 && index === visible - 1;
+          // Le caselle grandi (foto singola, prima foto con 3–5) superano gli
+          // 800px della miniatura sugli schermi retina: usano la foto grande.
+          const isLargeTile = variant === "single" || (variant === "feature" && index === 0);
           return (
             <button
               key={image.id}
@@ -76,15 +109,12 @@ export function EventGallery({ images, title }: EventGalleryProps) {
               ref={(el) => {
                 tileRefs.current[index] = el;
               }}
-              onClick={() => {
-                openerRef.current = tileRefs.current[index];
-                setOpenIndex(index);
-              }}
+              onClick={() => open(index)}
               aria-label={isOverflowTile ? `Mostra altre ${hidden} foto` : `Ingrandisci: ${galleryAlt(image, title, index)}`}
               className={`group relative overflow-hidden rounded-[2rem] bg-brand-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 ${tileClass(variant, index, images.length)}`}
             >
               <img
-                src={image.thumbUrl}
+                src={isLargeTile ? image.url : image.thumbUrl}
                 alt={galleryAlt(image, title, index)}
                 loading="lazy"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-105"
