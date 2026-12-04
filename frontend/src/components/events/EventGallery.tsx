@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { EventImage } from "@/types";
 import { galleryAlt, galleryLayout } from "@/lib/eventGallery";
+import { EventGalleryLightbox } from "./EventGalleryLightbox";
 
 interface EventGalleryProps {
   images: EventImage[];
@@ -47,6 +48,13 @@ function tileClass(variant: keyof typeof containerClass, index: number, count: n
 export function EventGallery({ images, title }: EventGalleryProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Casella da cui si e aperta la vista: il focus ci torna alla chiusura.
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+
+  const close = useCallback(() => {
+    setOpenIndex(null);
+    openerRef.current?.focus();
+  }, []);
 
   if (images.length === 0) return null;
 
@@ -68,7 +76,10 @@ export function EventGallery({ images, title }: EventGalleryProps) {
               ref={(el) => {
                 tileRefs.current[index] = el;
               }}
-              onClick={() => setOpenIndex(index)}
+              onClick={() => {
+                openerRef.current = tileRefs.current[index];
+                setOpenIndex(index);
+              }}
               aria-label={isOverflowTile ? `Mostra altre ${hidden} foto` : `Ingrandisci: ${galleryAlt(image, title, index)}`}
               className={`group relative overflow-hidden rounded-[2rem] bg-brand-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 ${tileClass(variant, index, images.length)}`}
             >
@@ -88,8 +99,9 @@ export function EventGallery({ images, title }: EventGalleryProps) {
         })}
       </div>
 
-      {/* La vista a tutto schermo arriva nel Task 6. */}
-      {openIndex !== null && null}
+      {openIndex !== null && (
+        <EventGalleryLightbox images={images} startIndex={openIndex} title={title} onClose={close} />
+      )}
     </section>
   );
 }
