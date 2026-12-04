@@ -72,6 +72,12 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->post('events/(:segment)', 'EventController::update/$1');
         $routes->delete('events/(:segment)', 'EventController::delete/$1');
 
+        // Galleria foto degli eventi
+        $routes->post('events/(:num)/images', 'EventImageController::create/$1');
+        $routes->put('events/(:num)/images/order', 'EventImageController::reorder/$1');
+        $routes->put('events/(:num)/images/(:num)', 'EventImageController::update/$1/$2');
+        $routes->delete('events/(:num)/images/(:num)', 'EventImageController::delete/$1/$2');
+
         // Reviews
         $routes->post('reviews', 'ReviewController::create');
         $routes->post('reviews/(:segment)', 'ReviewController::update/$1');
