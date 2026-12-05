@@ -6,9 +6,11 @@ import { apiFetch } from "../../../lib/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../store";
 import { Category, CategoryLabels } from "../../../types";
+import type { EventImage } from "../../../types";
 
 import { ImageOptimizer } from "../../../lib/imageOptimization";
 import { MarkdownEditor } from "@/components/admin/ui/MarkdownEditor";
+import { EventGalleryManager } from "./EventGalleryManager";
 
 export function AdminEventForm() {
   const { id } = useParams();
@@ -40,6 +42,7 @@ export function AdminEventForm() {
   const [poster, setPoster] = useState<File | null>(null);
   const [currentPosterUrl, setCurrentPosterUrl] = useState<string | null>(null);
   const [removePoster, setRemovePoster] = useState(false);
+  const [galleryImages, setGalleryImages] = useState<EventImage[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(isEditing);
@@ -84,6 +87,7 @@ export function AdminEventForm() {
           if (event.posterUrl) {
             setCurrentPosterUrl(event.posterUrl);
           }
+          setGalleryImages(Array.isArray(event.images) ? event.images : []);
         } catch (err) {
           setError("Errore nel caricamento dell'evento.");
           console.error(err);
@@ -564,6 +568,15 @@ export function AdminEventForm() {
           </div>
         </form>
       </Card>
+
+      {isEditing && id ? (
+        <EventGalleryManager eventId={id} initialImages={galleryImages} />
+      ) : (
+        <Card className="p-6 md:p-8 bg-white border border-brand-primary/10">
+          <h2 className="text-2xl font-serif text-brand-primary mb-2">Galleria foto</h2>
+          <p className="text-sm text-brand-contrast/60">Potrai aggiungere le foto dopo aver salvato l'evento.</p>
+        </Card>
+      )}
     </div>
   );
 }

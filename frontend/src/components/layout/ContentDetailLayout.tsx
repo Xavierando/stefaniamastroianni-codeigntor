@@ -24,6 +24,12 @@ interface ContentDetailLayoutProps {
   backLabel: string;
   sidebar?: ReactNode;
   isMarkdown?: boolean;
+  /**
+   * Blocco sotto il contenuto (es. la galleria di un evento). Su schermi
+   * grandi sta sotto il testo con la sidebar accanto; sul telefono viene dopo
+   * la sidebar, cosi le informazioni pratiche restano vicine al testo.
+   */
+  afterContent?: ReactNode;
   children: ReactNode;
 }
 
@@ -36,8 +42,13 @@ export function ContentDetailLayout({
   backLabel,
   sidebar,
   isMarkdown,
+  afterContent,
   children,
 }: ContentDetailLayoutProps) {
+  // La riga 1fr assorbe l'altezza della sidebar (che occupa due righe): senza,
+  // una sidebar piu alta della descrizione aprirebbe un vuoto sopra il blocco.
+  const withAfter = Boolean(afterContent && sidebar);
+
   return (
     <div className="flex flex-col min-h-screen bg-brand-base pb-24">
       {/* Immagine di Copertina e Intestazione */}
@@ -75,7 +86,7 @@ export function ContentDetailLayout({
 
       {/* Dettagli Contenuto */}
       <div className="container mx-auto px-4 mt-8 md:mt-12">
-        <div className={`grid grid-cols-1 ${sidebar ? 'lg:grid-cols-3' : ''} gap-12 max-w-6xl mx-auto`}>
+        <div className={`grid grid-cols-1 ${sidebar ? 'lg:grid-cols-3' : ''} ${withAfter ? 'lg:grid-rows-[auto_1fr]' : ''} gap-12 max-w-6xl mx-auto`}>
           
           <div className={`${sidebar ? 'lg:col-span-2' : 'col-span-1'} prose prose-lg prose-headings:font-serif prose-headings:text-brand-contrast prose-p:text-brand-contrast/80`}>
             {isMarkdown && typeof children === 'string' ? (
@@ -86,8 +97,14 @@ export function ContentDetailLayout({
           </div>
 
           {sidebar && (
-            <div className="lg:col-span-1">
+            <div className={withAfter ? 'lg:col-start-3 lg:row-start-1 lg:row-span-2' : 'lg:col-span-1'}>
               {sidebar}
+            </div>
+          )}
+
+          {afterContent && (
+            <div className={sidebar ? 'lg:col-span-2' : 'col-span-1'}>
+              {afterContent}
             </div>
           )}
         </div>

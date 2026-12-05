@@ -9,6 +9,7 @@ import { useContactCta } from "@/hooks/useContactCta";
 import { LogoSpinner } from "@/components/common/LogoSpinner";
 import { PosterDownloadLink } from "@/components/ui/PosterDownloadLink";
 import { formatDuration, formatEventDate } from "@/lib/eventDates";
+import { EventGallery } from "@/components/events/EventGallery";
 
 // "Ogni settimana fino al 18 dicembre 2026" per le serie ricorrenti.
 function describeRecurrence(intervalDays: number, endDate: string | null): string {
@@ -64,6 +65,7 @@ export function EventDetail() {
             location: data.location || "Studio Olistico Mastroianni",
             imageSrc: data.imageUrl || undefined,
             posterUrl: data.posterUrl || undefined,
+            images: Array.isArray(data.images) ? data.images : [],
             imagePosition: data.imagePosition || 'centrato',
             isBookingEnabled: truthy(data.is_booking_enabled),
             // Backend returns snake_case capacity flags — map them so the CTA,
@@ -245,6 +247,7 @@ export function EventDetail() {
       backLink="/laboratori-eventi"
       backLabel="Torna agli Eventi"
       sidebar={Sidebar}
+      afterContent={event.images.length > 0 ? <EventGallery images={event.images} title={event.title} /> : undefined}
       isMarkdown
     >
       {event.description || ''}

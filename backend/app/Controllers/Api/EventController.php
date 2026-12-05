@@ -5,6 +5,8 @@ namespace App\Controllers\Api;
 use CodeIgniter\RESTful\ResourceController;
 use App\Models\EventModel;
 use App\Models\BookingModel;
+use App\Models\EventImageModel;
+use App\Libraries\EventGallery;
 use App\Controllers\Api\Concerns\HandlesImageUploads;
 use App\Controllers\Api\Concerns\HandlesPosterUploads;
 use App\Controllers\Api\Concerns\GeneratesSlug;
@@ -79,7 +81,10 @@ class EventController extends ResourceController
         }
 
         if ($event) {
-            return $this->respond($this->withBookingStatus(EventModel::resolveOccurrence($event)));
+            $event = $this->withBookingStatus(EventModel::resolveOccurrence($event));
+            $event['images'] = EventGallery::toPublic((new EventImageModel())->forEvent((int) $event['id']));
+
+            return $this->respond($event);
         }
 
         return $this->failNotFound('Event not found');
@@ -196,7 +201,12 @@ class EventController extends ResourceController
 
     public function delete($id = null)
     {
+        // Le righe della galleria le toglie la CASCADE, i file vanno cancellati qui.
+        $images = (new EventImageModel())->forEvent((int) $id);
+
         if ($this->model->delete($id)) {
+            EventGallery::deleteFiles($images, FCPATH);
+
             return $this->respondDeleted(['success' => true]);
         }
 
