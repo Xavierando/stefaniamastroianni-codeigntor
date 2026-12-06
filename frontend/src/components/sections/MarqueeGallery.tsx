@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { X, ZoomIn } from "lucide-react";
+import { BlurImage } from "@/components/common/BlurImage";
 
 export interface GalleryImageProps {
   id: string;
   url: string;
+  /** Riquadro leggero per la striscia; senza, si usa l'originale. */
+  thumbUrl?: string | null;
+  placeholder?: string | null;
   alt: string | null;
 }
 
@@ -61,11 +65,11 @@ export function MarqueeGallery({ images, className }: { images: GalleryImageProp
                 }
               }}
             >
-              <img
-                src={img.url}
+              <BlurImage
+                src={img.thumbUrl || img.url}
+                placeholder={img.placeholder}
                 alt={img.alt || `Gallery visual ${idx}`}
-                decoding="async"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover/item:scale-110"
+                className="transition-[opacity,transform] group-hover/item:scale-110"
               />
               <div className="absolute inset-0 bg-brand-contrast/0 group-hover/item:bg-brand-contrast/30 transition-colors flex items-center justify-center">
                 <ZoomIn className="text-white opacity-0 group-hover/item:opacity-100 transition-opacity transform scale-50 group-hover/item:scale-100 duration-300" size={48} />
