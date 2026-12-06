@@ -6,10 +6,14 @@ import { GalleryUploadForm } from "./GalleryUploadForm";
 import { apiFetch } from "../../../lib/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../store";
+import { CreatePreviewsButton, type PreviewItem } from "../../../components/admin/ui/CreatePreviewsButton";
+import { ImageOptimizer } from "../../../lib/imageOptimization";
 
 interface GalleryImage {
-  id: number;
+  id: string;
   url: string;
+  thumbUrl: string | null;
+  placeholder: string | null;
   alt: string;
 }
 
@@ -34,7 +38,7 @@ export function AdminGalleryPage() {
     loadImages();
   }, []);
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await apiFetch(`gallery/${id}`, {
         method: "DELETE",
@@ -49,6 +53,26 @@ export function AdminGalleryPage() {
     }
   };
 
+  const pendingPreviews: PreviewItem[] = images
+    .filter((image) => !image.thumbUrl || !image.placeholder)
+    .map((image) => ({ id: image.id, label: image.alt || "Foto senza titolo", url: image.url }));
+
+  const createPreviews = async (item: PreviewItem, source: Blob) => {
+    // Uno dopo l'altro: due canvas in parallelo pesano sulla memoria dei telefoni.
+    const thumb = await ImageOptimizer.createCoverThumb(source);
+    const placeholder = await ImageOptimizer.createPlaceholder(source);
+    if (!thumb || !placeholder) throw new Error("Anteprime non create");
+
+    const body = new FormData();
+    body.append("thumb", thumb);
+    body.append("placeholder", placeholder);
+    await apiFetch(`gallery/${item.id}/previews`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    });
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -57,6 +81,8 @@ export function AdminGalleryPage() {
           <p className="text-brand-contrast/60">Carica le foto che appariranno nella galleria pubblica del sito.</p>
         </div>
       </div>
+
+      <CreatePreviewsButton pending={pendingPreviews} process={createPreviews} onDone={loadImages} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Upload Form */}

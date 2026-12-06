@@ -6,13 +6,16 @@ import { ConfirmDeleteButton } from "../../../components/admin/ui/ConfirmDeleteB
 import { apiFetch } from "../../../lib/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../store";
+import { CreatePreviewsButton, type PreviewItem } from "../../../components/admin/ui/CreatePreviewsButton";
+import { ImageOptimizer } from "../../../lib/imageOptimization";
 
 interface Review {
-  id: number;
+  id: string;
   name: string;
   description: string;
   category: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
+  placeholder?: string | null;
 }
 
 export function AdminReviewsPage() {
@@ -36,7 +39,7 @@ export function AdminReviewsPage() {
     loadReviews();
   }, []);
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await apiFetch(`reviews/${id}`, {
         method: "DELETE",
@@ -49,6 +52,23 @@ export function AdminReviewsPage() {
       console.error("Errore durante l'eliminazione", error);
       alert("Errore durante l'eliminazione");
     }
+  };
+
+  const pendingPreviews: PreviewItem[] = reviews
+    .filter((review) => review.imageUrl && !review.placeholder)
+    .map((review) => ({ id: review.id, label: review.name, url: review.imageUrl as string }));
+
+  const createPreview = async (item: PreviewItem, source: Blob) => {
+    const placeholder = await ImageOptimizer.createPlaceholder(source);
+    if (!placeholder) throw new Error("Anteprima non creata");
+
+    const body = new FormData();
+    body.append("placeholder", placeholder);
+    await apiFetch(`reviews/${item.id}/placeholder`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    });
   };
 
   return (
@@ -67,6 +87,8 @@ export function AdminReviewsPage() {
           Nuova Recensione
         </Link>
       </div>
+
+      <CreatePreviewsButton pending={pendingPreviews} process={createPreview} onDone={loadReviews} />
 
       {/* Mobile View (Cards) */}
       <div className="grid grid-cols-1 gap-4 md:hidden">

@@ -13,7 +13,7 @@ class ReviewModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'id', 'name', 'description', 'category', 'imageUrl'
+        'id', 'name', 'description', 'category', 'imageUrl', 'placeholder'
     ];
 
     protected bool $allowEmptyInserts = false;

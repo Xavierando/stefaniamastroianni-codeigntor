@@ -1,12 +1,14 @@
 import { Card } from "@/components/ui/Card";
 import { Quote } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { BlurImage } from "@/components/common/BlurImage";
 
 export interface ReviewProps {
   id: string;
   name: string;
   description: string;
   imageUrl?: string | null;
+  placeholder?: string | null;
   socialLink?: string | null;
   category?: string | null; // To eventually filter reviews by service type
 }
@@ -18,11 +20,7 @@ export function ReviewCard({ review }: { review: ReviewProps }) {
       {/* Visual / Image Column */}
       <div className="relative w-full sm:w-1/3 min-h-[250px] shrink-0 bg-brand-primary/5 flex items-center justify-center border-b sm:border-b-0 sm:border-r border-brand-primary/10">
         {review.imageUrl ? (
-          <img 
-            src={review.imageUrl} 
-            alt={review.name}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
+          <BlurImage src={review.imageUrl} placeholder={review.placeholder} alt={review.name} />
         ) : (
           <span className="text-brand-primary/20 font-serif font-bold text-8xl uppercase">
             {review.name.charAt(0)}

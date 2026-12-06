@@ -12,7 +12,7 @@ class GalleryImageModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['id', 'url', 'alt'];
+    protected $allowedFields    = ['id', 'url', 'thumbUrl', 'placeholder', 'alt'];
 
     protected bool $allowEmptyInserts = false;
 

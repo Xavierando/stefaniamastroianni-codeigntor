@@ -79,6 +79,8 @@ export function AdminReviewForm() {
       if (image) {
         const optimizedFile = await ImageOptimizer.optimizeImage(image, 1024, 0.85);
         submitData.append("image", optimizedFile);
+        const placeholder = await ImageOptimizer.createPlaceholder(optimizedFile);
+        if (placeholder) submitData.append("placeholder", placeholder);
       }
 
       await apiFetch(isEditing ? `reviews/${id}` : "reviews", {
