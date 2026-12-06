@@ -5,6 +5,7 @@ namespace App\Controllers\Api;
 use CodeIgniter\RESTful\ResourceController;
 use App\Models\GalleryImageModel;
 use App\Controllers\Api\Concerns\HandlesImageUploads;
+use App\Libraries\ImagePreviews;
 
 class GalleryController extends ResourceController
 {
@@ -31,6 +32,12 @@ class GalleryController extends ResourceController
         $file = $this->request->getFile('image');
         $alt  = $this->request->getPost('alt') ?? '';
 
+        // Anteprima controllata prima di salvare qualsiasi file.
+        $placeholder = ImagePreviews::placeholderForSave($this->request->getPost('placeholder'), true);
+        if ($placeholder['error'] !== null) {
+            return $this->failValidationErrors(['placeholder' => $placeholder['error']]);
+        }
+
         $upload = $this->storeUploadedImage($file);
         if (!$upload['ok']) {
             return $this->failValidationErrors(['image' => $upload['error']]);
@@ -39,9 +46,18 @@ class GalleryController extends ResourceController
             return $this->failValidationErrors(['image' => 'Invalid or missing image file.']);
         }
 
+        // Riquadro facoltativo: se c'è ma non è valido, niente foto a metà.
+        $thumb = $this->storeUploadedImage($this->request->getFile('thumb'), ImagePreviews::THUMB_DIR);
+        if (!$thumb['ok']) {
+            ImagePreviews::deleteGalleryFiles(['url' => $upload['url']], FCPATH);
+            return $this->failValidationErrors(['thumb' => $thumb['error']]);
+        }
+
         $data = [
-            'url' => $upload['url'],
-            'alt' => $alt
+            'url'         => $upload['url'],
+            'thumbUrl'    => $thumb['url'],
+            'placeholder' => $placeholder['value'],
+            'alt'         => $alt
         ];
 
         if ($this->model->insert($data)) {
@@ -51,6 +67,38 @@ class GalleryController extends ResourceController
         return $this->failValidationErrors($this->model->errors());
     }
 
+    /**
+     * Aggiunge riquadro e anteprima a una foto caricata prima
+     * (pulsante "Crea anteprime"). Non cambia l'ordine della galleria.
+     */
+    public function previews($id = null)
+    {
+        $image = $this->model->find($id);
+        if (!$image) {
+            return $this->failNotFound('Image not found');
+        }
+
+        $posted = (string) ($this->request->getPost('placeholder') ?? '');
+        $error  = $posted === '' ? 'Anteprima mancante.' : ImagePreviews::validatePlaceholder($posted);
+        if ($error !== null) {
+            return $this->failValidationErrors(['placeholder' => $error]);
+        }
+
+        $thumb = $this->storeUploadedImage($this->request->getFile('thumb'), ImagePreviews::THUMB_DIR);
+        if (!$thumb['ok'] || $thumb['url'] === null) {
+            return $this->failValidationErrors(['thumb' => $thumb['error'] ?? 'Riquadro mancante.']);
+        }
+
+        if (!$this->model->update($id, ['thumbUrl' => $thumb['url'], 'placeholder' => $posted])) {
+            ImagePreviews::deleteGalleryFiles(['thumbUrl' => $thumb['url']], FCPATH);
+            return $this->failValidationErrors($this->model->errors());
+        }
+
+        ImagePreviews::deleteGalleryFiles(['thumbUrl' => $image['thumbUrl'] ?? null], FCPATH);
+
+        return $this->respond(['success' => true, 'thumbUrl' => $thumb['url'], 'placeholder' => $posted]);
+    }
+
     public function delete($id = null)
     {
         $image = $this->model->find($id);
@@ -58,14 +106,8 @@ class GalleryController extends ResourceController
             return $this->failNotFound('Image not found');
         }
 
-        // Delete from filesystem
-        $filename = basename($image['url']);
-        $filePath = FCPATH . 'uploads/' . $filename;
-        if (file_exists($filePath)) {
-            unlink($filePath);
-        }
-
         if ($this->model->delete($id)) {
+            ImagePreviews::deleteGalleryFiles($image, FCPATH);
             return $this->respondDeleted(['success' => true]);
         }
 

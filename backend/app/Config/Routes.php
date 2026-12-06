@@ -79,6 +79,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->delete('events/(:num)/images/(:num)', 'EventImageController::delete/$1/$2');
 
         // Reviews
+        $routes->post('reviews/(:segment)/placeholder', 'ReviewController::placeholder/$1');
         $routes->post('reviews', 'ReviewController::create');
         $routes->post('reviews/(:segment)', 'ReviewController::update/$1');
         $routes->delete('reviews/(:segment)', 'ReviewController::delete/$1');
@@ -93,6 +94,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
         $routes->post('settings/maintenance', 'SettingsController::updateMaintenance');
 
         // Gallery
+        $routes->post('gallery/(:segment)/previews', 'GalleryController::previews/$1');
         $routes->post('gallery', 'GalleryController::create');
         $routes->delete('gallery/(:segment)', 'GalleryController::delete/$1');
 
