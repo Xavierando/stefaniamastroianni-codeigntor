@@ -29,11 +29,19 @@ export function GalleryUploadForm({ onSuccess }: GalleryUploadFormProps) {
     setError("");
 
     try {
-      const optimizedFile = await ImageOptimizer.optimizeImage(file, 2600, 0.85);
+      // Originale per l'ingrandimento, riquadro per la striscia della home e
+      // anteprima sfocata: tutti dal file scelto.
+      const [optimizedFile, thumb, placeholder] = await Promise.all([
+        ImageOptimizer.optimizeImage(file, 2600, 0.85),
+        ImageOptimizer.createCoverThumb(file),
+        ImageOptimizer.createPlaceholder(file),
+      ]);
 
       const submitData = new FormData();
       submitData.append("image", optimizedFile);
       submitData.append("alt", altText);
+      if (thumb) submitData.append("thumb", thumb);
+      if (placeholder) submitData.append("placeholder", placeholder);
 
       await apiFetch("gallery", {
         method: "POST",
