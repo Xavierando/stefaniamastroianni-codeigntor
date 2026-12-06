@@ -19,13 +19,18 @@ export function Home() {
   const [galleryData, setGalleryData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   useEffect(() => {
+    // Recensioni e galleria stanno in fondo alla pagina e portano con sé le
+    // anteprime sfocate: arrivano dopo, senza trattenere il caricamento iniziale.
+    apiFetch("/reviews?limit=8")
+      .then((res) => setReviewsData(res || []))
+      .catch((error) => console.error("Failed to load reviews", error));
+    apiFetch("/gallery?limit=10")
+      .then((res) => setGalleryData(res || []))
+      .catch((error) => console.error("Failed to load gallery", error));
+
     async function fetchHomeData() {
       try {
-        const [eventsRes, reviewsRes, galleryRes] = await Promise.all([
-          apiFetch("/events?upcoming=1&limit=6"),
-          apiFetch("/reviews?limit=8"),
-          apiFetch("/gallery?limit=10"),
-        ]);
+        const eventsRes = await apiFetch("/events?upcoming=1&limit=6");
 
         // Format events data
         const formattedEvents = (eventsRes || []).map((e: any) => ({
@@ -43,8 +48,6 @@ export function Home() {
         }));
 
         setEventsData(formattedEvents);
-        setReviewsData(reviewsRes || []);
-        setGalleryData(galleryRes || []);
       } catch (error) {
         console.error("Failed to load home data", error);
       } finally {

@@ -29,13 +29,12 @@ export function GalleryUploadForm({ onSuccess }: GalleryUploadFormProps) {
     setError("");
 
     try {
-      // Originale per l'ingrandimento, riquadro per la striscia della home e
-      // anteprima sfocata: tutti dal file scelto.
-      const [optimizedFile, thumb, placeholder] = await Promise.all([
-        ImageOptimizer.optimizeImage(file, 2600, 0.85),
-        ImageOptimizer.createCoverThumb(file),
-        ImageOptimizer.createPlaceholder(file),
-      ]);
+      // Originale per l'ingrandimento, poi riquadro e anteprima ricavati da
+      // quello (2600 px bastano): una sola decodifica della foto della fotocamera
+      // e niente canvas in parallelo, che sui telefoni esauriscono la memoria.
+      const optimizedFile = await ImageOptimizer.optimizeImage(file, 2600, 0.85);
+      const thumb = await ImageOptimizer.createCoverThumb(optimizedFile);
+      const placeholder = await ImageOptimizer.createPlaceholder(optimizedFile);
 
       const submitData = new FormData();
       submitData.append("image", optimizedFile);
