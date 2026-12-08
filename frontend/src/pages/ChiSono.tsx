@@ -143,11 +143,12 @@ export function ChiSono() {
                 <em className="text-brand-contrast">
                   ognuno abbia già le risorse di cui ha bisogno
                 </em>
-                : il mio compito è solo{" "}
+                : il mio compito è quello di{" "}
                 <em className="text-brand-contrast">
-                  “ricordare” chi siamo e da dove veniamo
+                  accompagnarti nell'esplorazione del tuo corpo e di ciò che
+                  senti
                 </em>
-                , offrendo tecniche, strategie e informazioni che facilitino
+                , offrendoti tecniche, strategie e informazioni che facilitino
                 questo{" "}
                 <em className="text-brand-contrast">
                   “ritorno a casa”, nello spazio del Cuore
@@ -248,8 +249,8 @@ export function ChiSono() {
             </div>
             <div className="w-full md:w-1/2 relative aspect-square rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-soft">
               <img
-                src="/images/chi-sono/IMG_2028.webp"
-                alt="Stefania durante una pratica"
+                src="/images/chi-sono/stefania-percorso.webp"
+                alt="Stefania accompagna una donna in gravidanza"
                 className="absolute inset-0 w-full h-full object-cover"
               />
             </div>
