@@ -28,6 +28,7 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void;
   required?: boolean;
   rows?: number;
+  maxLength?: number;
   placeholder?: string;
   /** "inline": solo grassetto, corsivo e link (testi brevi come le recensioni). */
   variant?: "full" | "inline";
@@ -66,6 +67,7 @@ export function MarkdownEditor({
   onChange,
   required,
   rows = 8,
+  maxLength,
   placeholder,
   variant = "full",
   className,
@@ -195,6 +197,7 @@ export function MarkdownEditor({
         onKeyDown={onKeyDown}
         required={required}
         rows={rows}
+        maxLength={maxLength}
         placeholder={placeholder}
         className={cn(
           "w-full p-3 focus:outline-none resize-y leading-relaxed block",

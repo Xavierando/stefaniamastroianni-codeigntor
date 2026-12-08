@@ -242,15 +242,14 @@ export function AdminEventForm() {
             <label htmlFor="shortDescription" className="block text-sm font-medium text-brand-contrast/80">
               Descrizione Breve (per la card dell'evento) *
             </label>
-            <textarea
+            <MarkdownEditor
               id="shortDescription"
-              name="shortDescription"
+              variant="inline"
               value={formData.shortDescription}
-              onChange={handleChange}
+              onChange={(shortDescription) => setFormData((prev) => ({ ...prev, shortDescription }))}
               required
               rows={2}
               maxLength={150}
-              className="w-full p-3 border border-brand-primary/20 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary/50 resize-y"
               placeholder="Un riassunto o introduzione (max 150 caratteri)..."
             />
           </div>

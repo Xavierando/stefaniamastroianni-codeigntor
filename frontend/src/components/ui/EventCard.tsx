@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/Button";
 import { Calendar, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import ReactMarkdown from "react-markdown";
 import { PosterDownloadLink } from "@/components/ui/PosterDownloadLink";
+import { stripMarkdown } from "@/lib/markdown";
 
 export interface EventProps {
   id: string;
@@ -72,9 +74,35 @@ export function EventCard({ event }: { event: EventProps }) {
             <CardTitle className="text-xl md:text-2xl text-brand-primary mb-4 leading-snug">
               {event.title}
             </CardTitle>
-            <p className="text-brand-contrast/80 text-sm mb-4 line-clamp-3">
-              {event.shortDescription || event.description}
-            </p>
+            {/* Markdown ridotto (grassetto, corsivo, link) come nell'editor admin.
+                I paragrafi diventano span perche line-clamp tagli un testo unico;
+                senza descrizione breve si ripiega sulla completa, senza simboli. */}
+            <div className="text-brand-contrast/80 text-sm mb-4 line-clamp-3">
+              {event.shortDescription?.trim() ? (
+                <ReactMarkdown
+                  allowedElements={["p", "strong", "em", "a", "br"]}
+                  unwrapDisallowed
+                  components={{
+                    p: ({ children }) => <span>{children} </span>,
+                    strong: ({ children }) => (
+                      <strong className="font-semibold text-brand-contrast">{children}</strong>
+                    ),
+                    a: ({ children, href }) => (
+                      <a
+                        href={href}
+                        className="text-brand-secondary underline hover:text-brand-primary transition-colors"
+                      >
+                        {children}
+                      </a>
+                    ),
+                  }}
+                >
+                  {event.shortDescription}
+                </ReactMarkdown>
+              ) : (
+                stripMarkdown(event.description)
+              )}
+            </div>
             <div className="flex items-center text-sm text-brand-contrast/60 mb-6">
               <MapPin size={16} className="mr-2 flex-shrink-0" />
               {event.location}
